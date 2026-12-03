@@ -58,8 +58,17 @@ else if (command === "ad sp create") {
   const id = value("--id");
   if (args[3] === "list") result = state.credentials[id] ?? [];
   else {
-    result = JSON.parse(readFileSync(value("--parameters"), "utf8"));
-    (state.credentials[id] ??= []).push(result);
+    const parameters = JSON.parse(readFileSync(value("--parameters"), "utf8"));
+    if (args[3] === "update") {
+      result = state.credentials[id].find(
+        (credential) => credential.id === value("--federated-credential-id"),
+      );
+      if (!result) throw new Error("Federated credential does not exist.");
+      Object.assign(result, parameters);
+    } else {
+      result = { id: `credential-${id}`, ...parameters };
+      (state.credentials[id] ??= []).push(result);
+    }
   }
 } else throw new Error(`Unexpected command: ${args.join(" ")}`);
 writeFileSync(path, JSON.stringify(state));

@@ -33,13 +33,23 @@ The script prints each Azure command before running it and its elapsed time afte
 
 It registers the resource providers, creates `rg-pint-dev`, `rg-pint-prod` and `rg-pint-shared` in `switzerlandnorth`, and creates three app registrations/service principals:
 
-| GitHub environment | App registration     | OIDC subject                                   |
-| ------------------ | -------------------- | ---------------------------------------------- |
-| dev                | `pint-github-dev`    | `repo:OX-LawCS-A-2026/pint:environment:dev`    |
-| prod               | `pint-github-prod`   | `repo:OX-LawCS-A-2026/pint:environment:prod`   |
-| shared             | `pint-github-shared` | `repo:OX-LawCS-A-2026/pint:environment:shared` |
+| GitHub environment | App registration     | OIDC subject                                                        |
+| ------------------ | -------------------- | ------------------------------------------------------------------- |
+| dev                | `pint-github-dev`    | `repo:OX-LawCS-A-2026@364501678/pint@1482431642:environment:dev`    |
+| prod               | `pint-github-prod`   | `repo:OX-LawCS-A-2026@364501678/pint@1482431642:environment:prod`   |
+| shared             | `pint-github-shared` | `repo:OX-LawCS-A-2026@364501678/pint@1482431642:environment:shared` |
 
 The issuer is `https://token.actions.githubusercontent.com`; audience is `api://AzureADTokenExchange`. No long-lived Azure secrets are needed.
+
+GitHub uses [immutable subject claims](https://docs.github.com/en/actions/reference/security/oidc#immutable-subject-claims) for this repository, so the owner and repository IDs are required. Subjects, issuer, and audience must match the workflow's **Federated token details** exactly. The separate `job_workflow_ref` claim does not need to be added to the default subject.
+
+For an existing setup created with the old name-only subjects, repair only the federated credentials with:
+
+```sh
+node scripts/setup-azure.mjs --federation-only
+```
+
+This updates the three existing records in place, preserves their issuer/audience and all Azure role assignments, and refuses unexpected trust policies. Full setup also migrates the known old subjects. After repair, rerun the failed GitHub Actions job; changing your local `az login` does not correct the workflow's OIDC trust.
 
 The script assigns a narrow subscription deployment role, resource-group Contributor permissions, and role-administration permissions where the Bicep access modules need them. Dev/prod deployment identities can administer the shared group to create databases and permissions; **runtime Function identities are restricted to their own database**. The shared identity can provision both networks but has no role-administration grant. Review the script if this subscription contains other applications.
 
@@ -92,14 +102,14 @@ Merge the passing scaffold PR to `main`. The first automatic dev run may stop wi
 
 1. In **Actions → Shared infrastructure → Run workflow**, select `main` and run it. It first runs all validation, then provisions the two environment networks and the shared free-tier Cosmos account. The free-tier slot was available when this scaffold was prepared; if another account has since claimed it, resolve that conflict before retrying.
 2. In **Actions → Deploy dev → Run workflow**, select `main` and run it. Leave `force-infra` off for the first run; missing infrastructure is detected automatically.
-3. Open the Worker URL printed in the workflow summary: `https://pint-dev.<your-subdomain>.workers.dev`.
+3. Open the Worker URL printed in the workflow summary: `https://pint-dev.lwlawson.workers.dev`.
 4. Verify the three examples and the successful smoke-test step.
 
 Each environment gets its own code/storage/monitoring. Code creates the Cosmos database with 400 RU/s shared throughput, then the access template grants the Function identity access. Containers/tables are created by application code when first used. If managed-identity permissions are still propagating, allow a few minutes and rerun the failed release; do not delete the Cosmos account or application data.
 
 ## 7. Release prod
 
-After dev smoke tests pass, open **Actions → Deploy prod → Run workflow**, select `main` and run it. Validation runs again before prod changes. The resulting URL is `https://pint-prod.<your-subdomain>.workers.dev`.
+After dev smoke tests pass, open **Actions → Deploy prod → Run workflow**, select `main` and run it. Validation runs again before prod changes. The resulting URL is `https://pint-prod.lwlawson.workers.dev`.
 
 Future merges deploy dev automatically. Prod remains manual. If shared Cosmos or shared network definitions change, run **Shared infrastructure** for that commit before releasing either environment. The environment workflow deliberately refuses an outdated shared configuration.
 
