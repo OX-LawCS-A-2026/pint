@@ -28,3 +28,22 @@ export function assertNoUnscopedCopyIndex(template, path = "template") {
     if (nested) assertNoUnscopedCopyIndex(nested, `${location}.template`);
   }
 }
+
+// Environment releases may assign pre-created roles, but must not require
+// permission to define roles. Only the manual bootstrap template owns these.
+export function assertNoRoleDefinitionWrites(template, path = "template") {
+  for (const resource of Object.values(template.resources ?? {})) {
+    if (
+      resource.type?.toLowerCase() === "microsoft.authorization/roledefinitions"
+    ) {
+      throw new Error(
+        `${path}: role definitions belong in the manual bootstrap template.`,
+      );
+    }
+    if (resource.properties?.template)
+      assertNoRoleDefinitionWrites(
+        resource.properties.template,
+        `${path}.${resource.name}`,
+      );
+  }
+}

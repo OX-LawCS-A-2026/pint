@@ -96,6 +96,13 @@ test("setup resumes partial provisioning and repeats without duplicate grants or
     assert.equal(once.assignments.length, 14);
     assert.equal(once.apps.length, 3);
     assert.equal(once.principals.length, 3);
+    assert.ok(
+      once.calls.some(
+        (args) =>
+          args.slice(0, 3).join(" ") === "deployment group create" &&
+          args.includes("infra/bootstrap-roles.bicep"),
+      ),
+    );
     for (const environment of ["dev", "prod", "shared"]) {
       const app = once.apps.find(
         (app) => app.displayName === `pint-github-${environment}`,

@@ -19,7 +19,7 @@ npm run infra:check
 npm run emulators:down
 ```
 
-The Azure user doing initial setup needs permission to create app registrations and manage role assignments, normally subscription Owner. The setup script uses no client secrets and does not save access tokens in this repository.
+The Azure user doing initial setup needs app-registration rights and subscription Owner permissions, or User Access Administrator plus Contributor. Role Based Access Control Administrator alone cannot define custom roles. The setup script uses no client secrets and does not save access tokens in this repository.
 
 ## 2. Create Azure deployment identities
 
@@ -50,6 +50,8 @@ node scripts/setup-azure.mjs --federation-only
 ```
 
 This updates the three existing records in place, preserves their issuer/audience and all Azure role assignments, and refuses unexpected trust policies. Full setup also migrates the known old subjects. After repair, rerun the failed GitHub Actions job; changing your local `az login` does not correct the workflow's OIDC trust.
+
+The manual setup also creates the **Pint Cosmos container provisioner** custom role from `infra/bootstrap-roles.bicep`. CI only assigns this existing role to a Function identity; it does not create or modify role definitions.
 
 The script assigns a narrow subscription deployment role, resource-group Contributor permissions, and role-administration permissions where the Bicep access modules need them. Dev/prod deployment identities can administer the shared group to create databases and permissions; **runtime Function identities are restricted to their own database**. The shared identity can provision both networks but has no role-administration grant. Review the script if this subscription contains other applications.
 
@@ -112,6 +114,16 @@ Each environment gets its own code/storage/monitoring. Code creates the Cosmos d
 After dev smoke tests pass, open **Actions → Deploy prod → Run workflow**, select `main` and run it. Validation runs again before prod changes. The resulting URL is `https://pint-prod.lwlawson.workers.dev`.
 
 Future merges deploy dev automatically. Prod remains manual. If shared Cosmos or shared network definitions change, run **Shared infrastructure** for that commit before releasing either environment. The environment workflow deliberately refuses an outdated shared configuration.
+
+## Repair an existing setup missing the Cosmos role definition
+
+If deployment fails on `Microsoft.Authorization/roleDefinitions/write`, use the updated access template and run the following once as the setup Owner:
+
+```sh
+az deployment group create --subscription d48b6f70-5ae3-415d-bd02-b3d43573bae6 --resource-group rg-pint-shared --name pint-bootstrap-roles --template-file infra/bootstrap-roles.bicep
+```
+
+Full setup now performs this step automatically. Merge the fix and start a new deployment workflow on `main`; rerunning an old job uses its original access template. CI keeps its existing permissions. What-if entries marked `Unsupported` for role assignments mean their generated IDs depend on a newly created identity; they are separate from an authorization failure.
 
 ## Routine operations
 

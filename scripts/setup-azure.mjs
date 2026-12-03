@@ -1,4 +1,4 @@
-// Run manually as a subscription Owner / RBAC administrator with app-registration rights.
+// Run manually as a subscription Owner (or User Access Administrator plus Contributor) with app-registration rights.
 // Creates deployment identities and permissions only; it does not deploy the application.
 import { execFileSync } from "node:child_process";
 import { readFile, mkdir, writeFile } from "node:fs/promises";
@@ -107,6 +107,19 @@ async function provisionResourcesAndRole() {
   const deploymentRole = roles.length
     ? roles[0]
     : az(["role", "definition", "create", "--role-definition", rolePath]);
+  // Defining a custom role requires roleDefinitions/write, which the CI
+  // deployment identities intentionally do not have.
+  az([
+    "deployment",
+    "group",
+    "create",
+    "--resource-group",
+    config.sharedResourceGroup,
+    "--name",
+    "pint-bootstrap-roles",
+    "--template-file",
+    "infra/bootstrap-roles.bicep",
+  ]);
   return deploymentRole;
 }
 
