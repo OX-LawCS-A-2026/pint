@@ -1,0 +1,23 @@
+{
+  "name": "@pint/api",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "main": "dist/api/functions.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "start": "npm run build && func start",
+    "watch": "tsc -p tsconfig.build.json --watch",
+    "test:unit": "vitest run --config vitest.config.ts"
+  },
+  "dependencies": {
+    "@azure/arm-cosmosdb": "17.1.0",
+    "@azure/cosmos": "4.10.2",
+    "@azure/data-tables": "13.3.2",
+    "@azure/functions": "4.17.1",
+    "@azure/identity": "4.14.1",
+    "@azure/storage-blob": "12.34.0",
+    "@pint/contracts": "0.1.0"
+  }
+}

@@ -1,0 +1,27 @@
+name: Deploy prod
+on:
+  workflow_dispatch:
+    inputs:
+      force-infra:
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  main-only:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          RELEASE_REF: ${{ github.ref }}
+        run: test "$RELEASE_REF" = refs/heads/main
+  validate:
+    needs: main-only
+    uses: ./.github/workflows/_validate.yml
+  deploy:
+    needs: validate
+    uses: ./.github/workflows/_release.yml
+    with:
+      environment: prod
+      force-infra: ${{ inputs.force-infra }}
+    secrets: inherit

@@ -1,0 +1,43 @@
+name: Validate
+on:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run test:unit
+      - run: npm run build
+      - name: Check Worker deployment package without credentials
+        working-directory: apps/web
+        run: npx cf deploy --prebuilt --mode development --dry-run
+      - run: npm run infra:check
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build -w @pint/contracts
+      - run: npm run types -w @pint/web
+      - run: npm run test:integration
+      - name: Emulator diagnostics on failure
+        if: failure()
+        run: docker compose logs --tail 100
+      - name: Stop emulators
+        if: always()
+        run: docker compose down

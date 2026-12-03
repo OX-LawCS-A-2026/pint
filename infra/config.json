@@ -1,0 +1,17 @@
+{
+  "subscriptionId": "d48b6f70-5ae3-415d-bd02-b3d43573bae6",
+  "location": "switzerlandnorth",
+  "sharedResourceGroup": "rg-pint-shared",
+  "environments": {
+    "dev": {
+      "resourceGroup": "rg-pint-dev",
+      "addressPrefix": "10.40.0.0/16",
+      "subnetPrefix": "10.40.0.0/26"
+    },
+    "prod": {
+      "resourceGroup": "rg-pint-prod",
+      "addressPrefix": "10.41.0.0/16",
+      "subnetPrefix": "10.41.0.0/26"
+    }
+  }
+}

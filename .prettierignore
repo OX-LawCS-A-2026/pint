@@ -1,0 +1,9 @@
+node_modules
+package-lock.json
+.cloudflare
+.wrangler
+dist
+.local
+scaffold-prompt.md
+*.bicep
+*.bicepparam
