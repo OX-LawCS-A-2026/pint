@@ -24,7 +24,11 @@ else if (args[0] === "provider") {
     result = provider;
   }
 } else if (args[0] === "group") result = {};
-else if (command === "role definition list") result = [state.role];
+else if (command === "deployment group create") {
+  if (value("--template-file") !== "infra/bootstrap-roles.bicep")
+    throw new Error("Unexpected setup deployment.");
+  result = {};
+} else if (command === "role definition list") result = [state.role];
 else if (command === "role assignment list")
   result = state.assignments.filter(
     (a) =>

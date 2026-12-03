@@ -1,6 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { assertNoUnscopedCopyIndex } from "../arm-validation.mjs";
+import {
+  assertNoUnscopedCopyIndex,
+  assertNoRoleDefinitionWrites,
+} from "../arm-validation.mjs";
 
 test("rejects leaked module-loop indices in downstream parameters and dependencies", () => {
   const expression =
@@ -80,5 +83,36 @@ test("does not treat plain text or escaped literal expressions as ARM calls", ()
         },
       ],
     }),
+  );
+});
+
+test("CI templates can assign roles but cannot write role definitions", () => {
+  assert.doesNotThrow(() =>
+    assertNoRoleDefinitionWrites({
+      resources: [
+        { type: "Microsoft.Authorization/roleAssignments", name: "runtime" },
+      ],
+    }),
+  );
+  assert.throws(
+    () =>
+      assertNoRoleDefinitionWrites({
+        resources: [
+          {
+            name: "cosmos-access",
+            properties: {
+              template: {
+                resources: [
+                  {
+                    type: "Microsoft.Authorization/roleDefinitions",
+                    name: "provisioner",
+                  },
+                ],
+              },
+            },
+          },
+        ],
+      }),
+    /manual bootstrap/,
   );
 });
