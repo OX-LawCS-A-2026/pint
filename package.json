@@ -14,7 +14,7 @@
     "typecheck": "npm run build -w @pint/contracts && npm run types -w @pint/web && npm run typecheck --workspaces --if-present && tsc --noEmit -p tsconfig.json",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
-    "test:unit": "npm run test:unit --workspaces --if-present && npm run test:setup",
+    "test:unit": "npm run test:unit --workspaces --if-present && npm run test:scripts",
     "test:integration": "npm run test:integration -w @pint/web && node scripts/integration.mjs",
     "test:worker": "npm run test:integration -w @pint/web",
     "test:smoke": "node scripts/smoke.mjs",
@@ -26,7 +26,8 @@
     "infra:check": "node scripts/infra-check.mjs",
     "package:api": "node scripts/package-api.mjs",
     "provision": "tsx scripts/provision.ts",
-    "test:setup": "node --test scripts/tests/setup-azure.test.mjs"
+    "test:setup": "node --test scripts/tests/setup-azure.test.mjs",
+    "test:scripts": "node --test scripts/tests/*.test.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.0",
