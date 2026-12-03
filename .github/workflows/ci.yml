@@ -1,0 +1,21 @@
+name: CI
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  validate:
+    uses: ./.github/workflows/_validate.yml
+  required:
+    name: CI / required
+    needs: validate
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require all validation jobs
+        env:
+          RESULT: ${{ needs.validate.result }}
+        run: test "$RESULT" = success

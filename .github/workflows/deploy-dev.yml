@@ -1,0 +1,23 @@
+name: Deploy dev
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      force-infra:
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  validate:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/_validate.yml
+  deploy:
+    needs: validate
+    uses: ./.github/workflows/_release.yml
+    with:
+      environment: dev
+      force-infra: ${{ inputs.force-infra || false }}
+    secrets: inherit
