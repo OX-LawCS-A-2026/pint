@@ -54,4 +54,3 @@ Follow [the manual deployment checklist](docs/deployment.md). It includes the ex
 - Every deployment runs validation before cloud changes and persistence smoke tests after code deployment.
 
 Nothing is deployed simply by cloning or installing the project.
-
