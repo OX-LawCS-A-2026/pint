@@ -1,8 +1,8 @@
 # pint
 
-Prediction markets INsider Trading — full-stack starter.
+Prediction markets INsider Trading — a research scaffold and service playground.
 
-React assets and an API proxy run on Cloudflare Workers. The proxy calls a keyed Azure Functions API; domain capabilities use Azure Cosmos DB, Table Storage, and Blob Storage through small persistence interfaces.
+React assets and an API proxy run on Cloudflare Workers. The proxy calls a keyed Azure Functions API; a shared persistence facade uses Azure Cosmos DB, Table Storage, and Blob Storage. Data, Legal Registry, Capabilities, and Core have separate extension points.
 
 ## Run locally
 
@@ -17,7 +17,23 @@ npm run dev
 
 Open [http://127.0.0.1:5173](http://127.0.0.1:5173). Local Functions run at port 7071. Stop the app with Ctrl+C; stop the disposable emulators with `npm run emulators:down`. The first emulator download and Functions Core Tools install are large and can take a few minutes. Local settings are generated and ignored by Git; existing settings are preserved.
 
-The page demonstrates a Cosmos note, a Table preference, and a Blob upload/download. The demo preference and file are intentionally shared among visitors; there is no user sign-in. Only use sample data.
+Explore the five workspaces independently:
+
+| Workspace      | What works today                                                                      |
+| -------------- | ------------------------------------------------------------------------------------- |
+| Data layer     | Browse two synthetic market fixtures and source adapter placeholders                  |
+| Legal Registry | Inspect metadata-only module placeholders                                             |
+| Capabilities   | Run three mocks, plus Storage examples for real note, preference, and file operations |
+| Core           | Inspect the future coordinator's dependencies and unimplemented status                |
+| Persistence    | Inspect the shared storage resource catalogue and open Storage examples               |
+
+This scaffold does not ingest market data, evaluate legal criteria, or calculate
+signals. Market fixtures and the three analysis mocks are explicitly synthetic.
+Storage examples and persistence operations are
+real and records are shared among visitors; there is no user sign-in. Use sample
+data and keys only.
+
+New to the project? Start with the [developer walkthrough](docs/contributing.md).
 
 ## Check changes
 
@@ -27,22 +43,32 @@ npm run test:integration  # Worker runtime tests + real Functions HTTP tests wit
 npm run infra:check       # requires Azure CLI/Bicep; no Azure login or deployment
 ```
 
-Integration tests create and clean up uniquely named records in all three stores. They start disposable emulators automatically; use `npm run emulators:down` afterward. The Cosmos emulator exercises persistence behavior, while mocked management tests exercise managed-identity container provisioning. Azure networking and RBAC are checked by deployed smoke tests.
+Integration tests exercise the playground API and create, update, read, and clean up uniquely named records across all three stores. They start disposable emulators automatically; use `npm run emulators:down` afterward. The Cosmos emulator exercises persistence behavior, while mocked management tests exercise managed-identity container provisioning. Azure networking and RBAC are checked by deployed smoke tests.
 
 ## Structure
 
 ```text
-apps/web/                 React, relative API client, Cloudflare Worker
-apps/api/src/api/         HTTP registration, validation and responses
-apps/api/src/domain/      core interfaces and independent capabilities
-apps/api/src/infrastructure/  Azure adapters and configuration
-packages/contracts/       shared API response types and size limit
-infra/                    Azure Bicep and environment parameters
-scripts/                  local development, tests, packaging and deployment
-.github/workflows/        validation, automatic dev, manual prod/shared
+apps/web/                                 React, relative API client, Worker
+apps/api/src/api/routes.ts                explicit method/path/handler inventory
+apps/api/src/api/handlers/                HTTP handlers grouped by service
+apps/api/src/api/http.ts                  shared HTTP body limits and errors
+apps/api/src/domain/                      data, legal, capabilities, future core
+apps/api/src/shared/                      shared errors and validation
+apps/api/src/infrastructure/persistence/  facade, ports, Azure adapters together
+apps/api/src/infrastructure/config.ts     environment configuration
+packages/contracts/                       shared API types and size limit
+infra/                                    Azure Bicep and environment parameters
+scripts/                                  local tooling, tests and deployment
+.github/workflows/                        validation and releases
 ```
 
-The API composition root connects domain interfaces to adapters without a DI framework. The module strategy interface is a placeholder; there is no dynamic registry yet. See [architecture](docs/architecture.md) for the persistence API and resource-creation flow.
+The composition root connects components through explicit dependency injection.
+All components can receive the same typed persistence service. Storage examples
+is a working capability that delegates notes, preference, and file operations to
+that service, for example
+`persistence.documents.notes.read(id)`. SDK clients are created lazily on actual
+storage use. See [architecture](docs/architecture.md) for boundaries, endpoints,
+persistence semantics, and the resource-creation flow.
 
 ## Deploy
 

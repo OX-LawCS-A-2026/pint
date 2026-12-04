@@ -42,16 +42,49 @@ export async function persistenceRoundTrip(
     ).json();
     noteId = note.id;
     cleanup.add(`/api/notes/${noteId}`);
-    assert.equal((await (await call(`/api/notes/${noteId}`)).json()).text, key);
-    cleanup.add(`/api/preferences/${key}`);
-    await call(`/api/preferences/${key}`, {
+    assert.deepEqual(await (await call(`/api/notes/${noteId}`)).json(), note);
+    const updatedText = `${key}-updated`;
+    const updated = await (
+      await call(`/api/notes/${noteId}`, {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ text: updatedText }),
+      })
+    ).json();
+    assert.equal(updated.text, updatedText);
+    assert.equal(updated.createdAt, note.createdAt);
+    assert.equal(
+      (await (await call(`/api/notes/${noteId}`)).json()).text,
+      updatedText,
+    );
+    const preferencePath = `/api/preferences/${key}/setting`;
+    const otherPartitionPath = `/api/preferences/${key}-other/setting`;
+    cleanup.add(preferencePath);
+    await call(preferencePath, {
       method: "PUT",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ value: key }),
     });
+    cleanup.add(otherPartitionPath);
+    await call(otherPartitionPath, {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ value: "other partition" }),
+    });
+    assert.deepEqual(await (await call(preferencePath)).json(), {
+      partitionKey: key,
+      rowKey: "setting",
+      value: key,
+    });
     assert.equal(
-      (await (await call(`/api/preferences/${key}`)).json()).value,
-      key,
+      (await (await call(otherPartitionPath)).json()).value,
+      "other partition",
+    );
+    await call(preferencePath, { method: "DELETE" }, 204);
+    await call(preferencePath, {}, 404);
+    assert.equal(
+      (await (await call(otherPartitionPath)).json()).value,
+      "other partition",
     );
     cleanup.add(`/api/objects/${key}`);
     await call(

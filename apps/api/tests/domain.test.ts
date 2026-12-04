@@ -1,62 +1,53 @@
 import { describe, it, expect } from "vitest";
 import { fakeServices } from "./fakes.js";
-import { MAX_OBJECT_BYTES } from "@pint/contracts";
-describe("persistence capabilities", () => {
-  it("creates, reads and deletes a note with deterministic metadata", async () => {
+
+describe("Storage examples capability", () => {
+  it("delegates document CRUD to the same shared persistence instance", async () => {
     const services = fakeServices();
-    const note = await services.notes.create("hello");
-    expect(note).toEqual({
+    const { notes } = services.capabilities.storageExamples;
+    const note = {
       id: "note-1",
       text: "hello",
       createdAt: "2026-12-03T00:00:00.000Z",
-    });
-    expect(await services.notes.get(note.id)).toEqual(note);
-    await services.notes.delete(note.id);
-    await expect(services.notes.get(note.id)).rejects.toMatchObject({
+    };
+    await notes.create(note);
+    expect(await services.persistence.documents.notes.read(note.id)).toEqual(
+      note,
+    );
+    await notes.update(note.id, { ...note, text: "updated" });
+    expect(await notes.read(note.id)).toEqual({ ...note, text: "updated" });
+    await notes.delete(note.id);
+    expect(await notes.read(note.id)).toBeUndefined();
+    await expect(notes.update(note.id, note)).rejects.toMatchObject({
       code: "not_found",
     });
   });
-  it("rejects invalid notes and keys", async () => {
+  it("delegates keyed-value overwrites, reads and deletes to shared persistence", async () => {
     const services = fakeServices();
-    for (const text of ["", "  ", 42, "x".repeat(2001)])
-      await expect(services.notes.create(text)).rejects.toMatchObject({
-        code: "invalid_input",
-      });
-    await expect(
-      services.preferences.set("../bad", "value"),
-    ).rejects.toMatchObject({ code: "invalid_input" });
+    const { preferences } = services.capabilities.storageExamples;
+    await preferences.write("team-a", "color", "green");
+    await preferences.write("team-a", "color", "blue");
+    expect(
+      await services.persistence.keyValue.preferences.read("team-a", "color"),
+    ).toBe("blue");
+    expect(await preferences.read("team-a", "color")).toBe("blue");
+    await preferences.delete("team-a", "color");
+    expect(await preferences.read("team-a", "color")).toBeUndefined();
   });
-  it("replaces and removes a preference", async () => {
-    const { preferences } = fakeServices();
-    await preferences.set("color", "green");
-    await preferences.set("color", "blue");
-    expect(await preferences.get("color")).toEqual({
-      key: "color",
-      value: "blue",
-    });
-    await preferences.delete("color");
-    await expect(preferences.get("color")).rejects.toMatchObject({
-      code: "not_found",
-    });
-  });
-  it("round-trips binary objects and enforces the size limit", async () => {
-    const { objects } = fakeServices();
+  it("delegates binary objects without transforming bytes or content type", async () => {
+    const services = fakeServices();
+    const { files } = services.capabilities.storageExamples;
     const object = {
       bytes: new Uint8Array([0, 255, 12]),
       contentType: "application/octet-stream",
     };
-    await objects.put("example", object);
-    expect(await objects.get("example")).toEqual(object);
-    await expect(
-      objects.put("large", {
-        ...object,
-        bytes: new Uint8Array(MAX_OBJECT_BYTES + 1),
-      }),
-    ).rejects.toMatchObject({ code: "invalid_input" });
-    await objects.delete("example");
-    await objects.delete("example");
-    await expect(objects.get("example")).rejects.toMatchObject({
-      code: "not_found",
-    });
+    await files.write("example", object);
+    expect(await services.persistence.objects.files.read("example")).toEqual(
+      object,
+    );
+    expect(await files.read("example")).toEqual(object);
+    await files.delete("example");
+    await files.delete("example");
+    expect(await files.read("example")).toBeUndefined();
   });
 });

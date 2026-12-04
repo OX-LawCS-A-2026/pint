@@ -1,14 +1,31 @@
 import { azurePersistence } from "./infrastructure/persistence/azure.js";
 import { configuration } from "./infrastructure/config.js";
-import { notes } from "./domain/capabilities/notes.js";
-import { preferences } from "./domain/capabilities/preferences.js";
-import { objects } from "./domain/capabilities/objects.js";
-export function compose() {
-  const storage = azurePersistence(configuration());
+import {
+  createPersistence,
+  type Persistence,
+} from "./infrastructure/persistence/service.js";
+import { createDataLayer } from "./domain/data/index.js";
+import { createLegalRegistry } from "./domain/legal/index.js";
+import { createCapabilities } from "./domain/capabilities/index.js";
+import { createCore } from "./domain/core/index.js";
+
+export function compose(
+  options: {
+    persistence?: Persistence;
+  } = {},
+) {
+  const persistence =
+    options.persistence ??
+    createPersistence(() => azurePersistence(configuration()));
+  const data = createDataLayer({ persistence });
+  const legal = createLegalRegistry();
+  const capabilities = createCapabilities(persistence);
   return {
-    notes: notes(storage.nosql),
-    preferences: preferences(storage.kv),
-    objects: objects(storage.objects),
+    persistence,
+    data,
+    legal,
+    capabilities,
+    core: createCore({ data, legal, capabilities, persistence }),
   };
 }
 export type Services = ReturnType<typeof compose>;

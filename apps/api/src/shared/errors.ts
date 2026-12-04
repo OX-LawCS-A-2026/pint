@@ -6,8 +6,8 @@ export class DomainError extends Error {
     super(message);
   }
 }
-export function validKey(key: string): string {
-  if (!/^[a-zA-Z0-9_-]{1,100}$/.test(key))
+export function validKey(key: unknown): string {
+  if (typeof key !== "string" || !/^[a-zA-Z0-9_-]{1,100}$/.test(key))
     throw new DomainError(
       "invalid_input",
       "Keys must contain 1–100 letters, numbers, underscores or hyphens.",
