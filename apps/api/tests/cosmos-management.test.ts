@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   createContainer: vi.fn(),
   createLocal: vi.fn(),
   read: vi.fn(),
+  replace: vi.fn(),
 }));
 vi.mock("@azure/cosmos", () => ({
   CosmosClient: class {
@@ -14,7 +15,7 @@ vi.mock("@azure/cosmos", () => ({
         container: () => ({
           read: mocks.readContainer,
           items: { create: vi.fn() },
-          item: () => ({ read: mocks.read }),
+          item: () => ({ read: mocks.read, replace: mocks.replace }),
         }),
         containers: { createIfNotExists: mocks.createLocal },
       };
@@ -79,5 +80,37 @@ describe("Cosmos managed identity provisioning", () => {
       ).createOrGetContainer("notes"),
     ).rejects.toEqual({ code: 403 });
     expect(mocks.createContainer).not.toHaveBeenCalled();
+  });
+  it("keeps provider metadata out of application reads", async () => {
+    const note = { id: "sample", text: "example", createdAt: "2026-11-01" };
+    const resource = {
+      ...note,
+      _rid: "provider-id",
+      _self: "provider-path",
+      _etag: "version",
+      _attachments: "attachments/",
+      _ts: 123,
+    };
+    mocks.read.mockResolvedValue({ resource });
+    const collection = await (
+      await azurePersistence(config).nosql.createOrGetDatabase()
+    ).createOrGetContainer<typeof note>("notes");
+    expect(await collection.get(note.id)).toEqual(note);
+    expect(resource._rid).toBe("provider-id");
+  });
+  it("replaces existing documents and distinguishes missing records from permission failures", async () => {
+    const note = { id: "sample", text: "replacement" };
+    const collection = await (
+      await azurePersistence(config).nosql.createOrGetDatabase()
+    ).createOrGetContainer<typeof note>("notes");
+    mocks.replace.mockResolvedValue({});
+    expect(await collection.update(note.id, note)).toBe(true);
+    expect(mocks.replace).toHaveBeenCalledWith(note);
+    mocks.replace.mockRejectedValue({ code: 404 });
+    expect(await collection.update(note.id, note)).toBe(false);
+    mocks.replace.mockRejectedValue({ code: 403 });
+    await expect(collection.update(note.id, note)).rejects.toEqual({
+      code: 403,
+    });
   });
 });

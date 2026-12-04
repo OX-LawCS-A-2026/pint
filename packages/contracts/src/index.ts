@@ -4,7 +4,8 @@ export interface Note {
   createdAt: string;
 }
 export interface Preference {
-  key: string;
+  partitionKey: string;
+  rowKey: string;
   value: string;
 }
 export interface ApiError {
@@ -15,3 +16,4 @@ export interface Health {
   service: "pint-api";
 }
 export const MAX_OBJECT_BYTES = 1024 * 1024;
+export * from "./playground.js";

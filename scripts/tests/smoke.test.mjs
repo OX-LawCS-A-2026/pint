@@ -111,7 +111,10 @@ test("cleans up an attempted preference write and the created note on later fail
       note = { id: "created-note", text: JSON.parse(init.body).text };
       return Response.json(note, { status: 201 });
     }
-    if (path === "/api/notes/created-note") return Response.json(note);
+    if (path === "/api/notes/created-note") {
+      if (method === "PUT") note.text = JSON.parse(init.body).text;
+      return Response.json(note);
+    }
     return Response.json(
       { error: { code: "internal_error" } },
       { status: 500 },

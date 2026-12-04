@@ -10,7 +10,7 @@ import type {
   NoSqlStorage,
   ObjectStorage,
   KeyValueStorage,
-} from "../../domain/core/persistence.js";
+} from "./ports.js";
 import { initializer, isMissing } from "./initialize.js";
 
 export function azurePersistence(config: Configuration) {
@@ -78,10 +78,30 @@ export function azurePersistence(config: Configuration) {
             async create(document) {
               await container.items.create(document);
             },
+            async update(id, document) {
+              try {
+                await container.item(id, id).replace(document);
+                return true;
+              } catch (error) {
+                if (isMissing(error)) return false;
+                throw error;
+              }
+            },
             async get(id) {
               try {
                 const { resource } = await container.item(id, id).read<T>();
-                return resource;
+                if (!resource) return undefined;
+                // Cosmos metadata is an adapter detail, not application data.
+                const document = { ...resource };
+                for (const key of [
+                  "_rid",
+                  "_self",
+                  "_etag",
+                  "_attachments",
+                  "_ts",
+                ])
+                  Reflect.deleteProperty(document, key);
+                return document;
               } catch (error) {
                 if (isMissing(error)) return undefined;
                 throw error;
@@ -142,25 +162,22 @@ export function azurePersistence(config: Configuration) {
           })
         : new TableClient(config.tableEndpoint, name, credential);
       return {
-        async set(key, value) {
-          await table.upsertEntity(
-            { partitionKey: "preferences", rowKey: key, value },
-            "Replace",
-          );
+        async set(partitionKey, rowKey, value) {
+          await table.upsertEntity({ partitionKey, rowKey, value }, "Replace");
         },
-        async get(key) {
+        async get(partitionKey, rowKey) {
           try {
             return (
-              await table.getEntity<{ value: string }>("preferences", key)
+              await table.getEntity<{ value: string }>(partitionKey, rowKey)
             ).value;
           } catch (error) {
             if (isMissing(error)) return undefined;
             throw error;
           }
         },
-        async delete(key) {
+        async delete(partitionKey, rowKey) {
           try {
-            await table.deleteEntity("preferences", key);
+            await table.deleteEntity(partitionKey, rowKey);
           } catch (error) {
             if (!isMissing(error)) throw error;
           }

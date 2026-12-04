@@ -2,6 +2,14 @@
 
 The scaffold does not change GitHub visibility, create cloud resources or deploy code automatically from your workstation. Complete the following steps once before the first release. All commands run from the repository root unless stated otherwise.
 
+The application is currently a service playground: Data and Capabilities return
+synthetic examples, Legal Registry contains placeholders, and Core is
+unimplemented. Persistence actions use real environment storage. The existing
+release smoke test includes note updates as well as reads, writes, and cleanup
+across the three stores, including isolation of identical row keys in different
+Table partitions. No new infrastructure resources are required for this
+architecture scaffold.
+
 ## 1. Prepare the repository and tools
 
 1. Review the repository for anything that must remain private. In **GitHub → Settings → General → Danger Zone**, change `OX-LawCS-A-2026/pint` to **Public**, as agreed. This enables required checks on the current GitHub plan.
@@ -105,7 +113,7 @@ Merge the passing scaffold PR to `main`. The first automatic dev run may stop wi
 1. In **Actions → Shared infrastructure → Run workflow**, select `main` and run it. It first runs all validation, then provisions the two environment networks and the shared free-tier Cosmos account. The free-tier slot was available when this scaffold was prepared; if another account has since claimed it, resolve that conflict before retrying.
 2. In **Actions → Deploy dev → Run workflow**, select `main` and run it. Leave `force-infra` off for the first run; missing infrastructure is detected automatically.
 3. Open the Worker URL printed in the workflow summary: `https://pint-dev.lwlawson.workers.dev`.
-4. Verify the three examples and the successful smoke-test step.
+4. Open **Capabilities → Storage examples**, verify notes/preferences/files, and check the successful smoke-test step.
 
 Each environment gets its own code/storage/monitoring. Code creates the Cosmos database with 400 RU/s shared throughput, then the access template grants the Function identity access. Containers/tables are created by application code when first used. If managed-identity permissions are still propagating, allow a few minutes and rerun the failed release; do not delete the Cosmos account or application data.
 

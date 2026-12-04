@@ -4,6 +4,8 @@ export interface Document {
 export interface DocumentCollection<T extends Document> {
   create(document: T): Promise<void>;
   get(id: string): Promise<T | undefined>;
+  /** Replace an existing document; false means it was missing. */
+  update(id: string, document: T): Promise<boolean>;
   delete(id: string): Promise<void>;
 }
 export interface DocumentDatabase {
@@ -15,9 +17,9 @@ export interface NoSqlStorage {
   createOrGetDatabase(): Promise<DocumentDatabase>;
 }
 export interface KeyValueTable {
-  set(key: string, value: string): Promise<void>;
-  get(key: string): Promise<string | undefined>;
-  delete(key: string): Promise<void>;
+  set(partitionKey: string, rowKey: string, value: string): Promise<void>;
+  get(partitionKey: string, rowKey: string): Promise<string | undefined>;
+  delete(partitionKey: string, rowKey: string): Promise<void>;
 }
 export interface KeyValueStorage {
   createOrGetTable(name: string): Promise<KeyValueTable>;
@@ -33,4 +35,11 @@ export interface ObjectContainer {
 }
 export interface ObjectStorage {
   createOrGetContainer(name: string): Promise<ObjectContainer>;
+}
+
+/** Implemented by infrastructure; application components use the facade instead. */
+export interface PersistenceAdapters {
+  nosql: NoSqlStorage;
+  kv: KeyValueStorage;
+  objects: ObjectStorage;
 }
